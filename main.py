@@ -8,6 +8,7 @@ from docx.shared import Inches, Cm
 
 
 PLACEHOLDER_PATTERN = re.compile(r"\{\{([^}]+)\}\}")
+APP_VERSION = "v1.0.0"
 
 
 class PlaceholderForm(tk.Toplevel):
@@ -32,7 +33,7 @@ class PlaceholderForm(tk.Toplevel):
             label.grid(row=row_idx, column=0, padx=(10, 5), pady=2, sticky="w")
 
             # Special handling for image placeholder: show a path entry + Browse button.
-            if name == "test_image":
+            if name == "Test image":
                 field_frame = tk.Frame(self)
                 field_frame.grid(row=row_idx, column=1, padx=(0, 10), pady=2, sticky="w")
 
@@ -79,7 +80,7 @@ class PlaceholderForm(tk.Toplevel):
     @staticmethod
     def _browse_image_file(entry: tk.Entry) -> None:
         path = filedialog.askopenfilename(
-            title="Select image for {{test_image}}",
+            title="Select image for {{Test image}}",
             filetypes=[
                 ("Image files", "*.png;*.jpg;*.jpeg;*.bmp;*.gif"),
                 ("All files", "*.*"),
@@ -95,9 +96,23 @@ class PlaceholderForm(tk.Toplevel):
 class ReportGeneratorApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
-        self.root.title("Word Test Report Generator")
+        self.root.title("EWP Report Generator")
         self.root.geometry("450x200")
         self.root.resizable(False, False)
+
+        # Try to set custom window and taskbar icons.
+        try:
+            # Window icon (uses the PNG while the app is running)
+            icon_image = tk.PhotoImage(file="ewp icon.png")
+            self.root.iconphoto(True, icon_image)
+        except Exception:
+            pass
+
+        try:
+            # Taskbar icon (Windows prefers .ico files)
+            self.root.iconbitmap("ewp icon.ico")
+        except Exception:
+            pass
 
         self.template_path_var = tk.StringVar(value="No template selected")
 
@@ -108,17 +123,12 @@ class ReportGeneratorApp:
 
         title_label = tk.Label(
             self.root,
-            text="Word Test Report Generator",
+            text="EWP Report Generator",
             font=("Segoe UI", 14, "bold"),
         )
         title_label.pack(pady=(16, 4))
 
-        desc_label = tk.Label(
-            self.root,
-            text="Select a .docx template with {{placeholders}} and generate a filled report.",
-            wraplength=420,
-            justify="center",
-        )
+        desc_label = tk.Label(self.root, text=f"Version {APP_VERSION}", justify="center")
         desc_label.pack(pady=(0, 8))
 
         btn_frame = tk.Frame(self.root)
@@ -216,17 +226,17 @@ class ReportGeneratorApp:
         return ordered
 
     def _generate_report(self, document: Document, values: dict[str, str]) -> None:
-        image_path = values.get("test_image") or ""
+        image_path = values.get("Test image") or ""
 
         def handle_paragraph(paragraph) -> None:
             # If this paragraph contains the image placeholder, insert the image
-            # instead of the literal path. We assume {{test_image}} is on its
+            # instead of the literal path. We assume {{Test image}} is on its
             # own or at least can be cleared and replaced by an inline image.
             nonlocal image_path
 
             if image_path and paragraph.runs:
                 full_text = "".join(run.text for run in paragraph.runs)
-                if "{{test_image}}" in full_text:
+                if "{{Test image}}" in full_text:
                     # Clear existing text
                     for run in paragraph.runs:
                         run.text = ""
@@ -313,7 +323,7 @@ class ReportGeneratorApp:
         for key, val in values.items():
             # Skip the special image placeholder here; it is handled separately
             # when generating the report so that an actual image is inserted.
-            if key == "test_image":
+            if key == "Test image":
                 continue
 
             placeholder = "{{" + key + "}}"
